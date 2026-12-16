@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>봇치 더 라이브! - Playable</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #0d0f1a;
+    color: #f4f6ff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+  .game {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, #15192b 0%, #0e111e 100%);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+  }
+  .top {
+    padding: 10px 14px 8px;
+    background: rgba(18, 22, 38, 0.92);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    z-index: 5;
+  }
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ff85c0;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255, 133, 192, 0.16);
+    color: #ffb3d7;
+    border: 1px solid rgba(255, 133, 192, 0.35);
+    white-space: nowrap;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .stat {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .stat-label {
+    font-size: 10px;
+    color: #9aa3c7;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .stat-val {
+    font-size: 15px;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+  .hp-wrap {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .hp {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, #ff5ca8, #ffd166, #4ef2b6);
+    transition: width 0.12s linear;
+  }
+  .stage {
+    position: relative;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 133, 192, 0.08), transparent 65%);
+  }
+  .lane {
+    position: relative;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    transition: background 0.12s ease;
+  }
+  .lane:last-child {
+    border-right: none;
+  }
+  .lane.active {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .lane.broken {
+    background: rgba(255, 59, 92, 0.12);
+    opacity: 0.55;
+  }
+  .receptor {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: 44px;
+    height: 14px;
+    border-radius: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .lane.active .receptor {
+    border-color: #ff85c0;
+    background: rgba(255, 133, 192, 0.25);
+    box-shadow: 0 0 14px rgba(255, 133, 192, 0.45);
+  }
+  .note {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    height: 18px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #ff9ed2, #ff4fa3);
+    box-shadow: 0 4px 12px rgba(255, 79, 163, 0.45);
+    transform: translateY(-50%);
+  }
+  .note.alt {
+    background: linear-gradient(180deg, #7ef9ff, #2ec4b6);
+    box-shadow: 0 4px 12px rgba(46, 196, 182, 0.45);
+  }
+  .note.hold-note {
+    border-radius: 9px;
+    background: linear-gradient(180deg, #ffe082, #ff9f1c);
+    box-shadow: 0 4px 14px rgba(255, 159, 28, 0.45);
+  }
+  .hold-tail {
+    position: absolute;
+    left: 24%;
+    right: 24%;
+    bottom: 50%;
+    background: rgba(255, 196, 61, 0.35);
+    border-radius: 6px;
+    pointer-events: none;
+  }
+  .note.mine-note {
+    background: linear-gradient(180deg, #ff6b6b, #b5179e);
+    box-shadow: 0 4px 14px rgba(255, 75, 110, 0.55);
+  }
+  .judge {
+    position: absolute;
+    left: 50%;
+    bottom: 108px;
+    transform: translateX(-50%);
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    z-index: 4;
+  }
+  .judge.show {
+    opacity: 1;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    padding: 8px 10px 6px;
+    background: #121626;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .pad {
+    height: 54px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    touch-action: none;
+  }
+  .pad span {
+    font-size: 10px;
+    color: #9aa3c7;
+    font-weight: 600;
+  }
+  .pad.pressed {
+    transform: scale(0.96);
+    background: rgba(255, 133, 192, 0.28);
+    border-color: #ff85c0;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+    padding: 6px 10px 12px;
+    background: #121626;
+  }
+  .btn {
+    flex: 1;
+    height: 38px;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #0e111e;
+    background: #ff85c0;
+  }
+  .btn.secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4f6ff;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(11, 14, 24, 0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    z-index: 20;
+  }
+  .overlay.hidden {
+    display: none;
+  }
+  .overlay h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    color: #ff85c0;
+  }
+  .overlay p {
+    margin: 0 0 18px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #c7d0f0;
+  }
+</style>
+</head>
+<body>
+<div class="game" id="game">
+  <div class="top">
+    <div class="title-row">
+      <div class="title">봇치 더 라이브! - Playable</div>
+      <div class="badge" id="modeBadge">6-LANE LIVE</div>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">SCORE</div>
+        <div class="stat-val" id="scoreEl">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">COMBO</div>
+        <div class="stat-val" id="comboEl">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">ACCURACY</div>
+        <div class="stat-val" id="accEl">100.0%</div>
+      </div>
+    </div>
+    <div class="hp-wrap">
+      <div class="hp" id="hpEl"></div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="judge" id="judgeEl">PERFECT</div>
+  </div>
+
+  <div class="controls" id="controls"></div>
+
+  <div class="actions">
+    <button class="btn secondary" id="restartBtn" type="button">다시 시작</button>
+    <button class="btn" id="togglePauseBtn" type="button">일시정지</button>
+  </div>
+
+  <div class="overlay" id="coverOverlay">
+    <h2>봇치 더 라이브!</h2>
+    <p>하단 6개 버튼 또는 키보드(D, F, G, H, J, K)로 노트를 쳐보세요!<br>지뢰 노트는 피하고, 롱노트는 끝까지 눌러주세요.</p>
+    <button class="btn" id="startBtn" type="button" style="max-width:220px;">라이브 시작</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LANES = 6;
+  const KEYS = ["D", "F", "G", "H", "J", "K"];
+  const stage = document.getElementById("stage");
+  const controls = document.getElementById("controls");
+  const scoreEl = document.getElementById("scoreEl");
+  const comboEl = document.getElementById("comboEl");
+  const accEl = document.getElementById("accEl");
+  const hpEl = document.getElementById("hpEl");
+  const judgeEl = document.getElementById("judgeEl");
+  const coverOverlay = document.getElementById("coverOverlay");
+  const startBtn = document.getElementById("startBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const togglePauseBtn = document.getElementById("togglePauseBtn");
+
+  const laneEls = [];
+  const padEls = [];
+
+  for (let i = 0; i < LANES; i++) {
+    const lane = document.createElement("div");
+    lane.className = "lane";
+    lane.dataset.lane = i;
+    const receptor = document.createElement("div");
+    receptor.className = "receptor";
+    lane.appendChild(receptor);
+    stage.appendChild(lane);
+    laneEls.push(lane);
+
+    const pad = document.createElement("button");
+    pad.type = "button";
+    pad.className = "pad";
+    pad.innerHTML = `${i + 1}<span>${KEYS[i]}</span>`;
+    pad.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      pressLane(i);
+    });
+    pad.addEventListener("pointerup", () => releaseLane(i));
+    pad.addEventListener("pointercancel", () => releaseLane(i));
+    pad.addEventListener("pointerleave", () => releaseLane(i));
+    controls.appendChild(pad);
+    padEls.push(pad);
+  }
+
+  let running = false;
+  let paused = false;
+  let score = 0;
+  let combo = 0;
+  let hp = 100;
+  let totalHits = 0;
+  let hitWeight = 0;
+  let notes = [];
+  let spawnTimer = 0;
+  let lastTime = 0;
+  let judgeTimer = null;
+
+  function showJudge(text, color) {
+    judgeEl.textContent = text;
+    judgeEl.style.color = color;
+    judgeEl.classList.add("show");
+    clearTimeout(judgeTimer);
+    judgeTimer = setTimeout(() => judgeEl.classList.remove("show"), 260);
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = score.toLocaleString();
+    comboEl.textContent = combo;
+    const acc = totalHits === 0 ? 100 : (hitWeight / totalHits) * 100;
+    accEl.textContent = `${acc.toFixed(1)}%`;
+    hpEl.style.width = `${Math.max(0, Math.min(100, hp))}%`;
+  }
+
+  function spawnNote() {
+    const lane = Math.floor(Math.random() * LANES);
+    const r = Math.random();
+    let type = "normal";
+    if (r > 0.88) type = "mine";
+    else if (r > 0.72) type = "hold";
+    else if (r > 0.52) type = "alt";
+
+    const el = document.createElement("div");
+    el.className = `note ${type === "alt" ? "alt" : ""} ${type === "hold" ? "hold-note" : ""} ${type === "mine" ? "mine-note" : ""}`;
+    let tailEl = null;
+    const holdDuration = type === "hold" ? 260 : 0;
+
+    if (type === "hold") {
+      tailEl = document.createElement("div");
+      tailEl.className = "hold-tail";
+      tailEl.style.height = "72px";
+      el.appendChild(tailEl);
+    }
+
+    el.style.top = "-24px";
+    laneEls[lane].appendChild(el);
+
+    notes.push({
+      lane,
+      type,
+      y: -24,
+      holdDuration,
+      holding: false,
+      judged: false,
+      el
+    });
+  }
+
+  function pressLane(lane) {
+    if (!running || paused) return;
+    laneEls[lane].classList.add("active");
+    padEls[lane].classList.add("pressed");
+
+    const stageHeight = stage.clientHeight;
+    const targetY = stageHeight - 51;
+    let best = null;
+    let bestDist = Infinity;
+
+    for (const n of notes) {
+      if (n.lane !== lane || n.judged) continue;
+      const dist = Math.abs(n.y - targetY);
+      if (dist < 64 && dist < bestDist) {
+        best = n;
+        bestDist = dist;
+      }
+    }
+
+    if (!best) return;
+
+    if (best.type === "mine") {
+      best.judged = true;
+      best.el.remove();
+      combo = 0;
+      hp -= 18;
+      score = Math.max(0, score - 150);
+      totalHits += 1;
+      showJudge("MINE!", "#ff5c77");
+      updateHUD();
+      return;
+    }
+
+    if (best.type === "hold") {
+      best.holding = true;
+      best.judged = true;
+      combo += 1;
+      hp = Math.min(100, hp + 2);
+      score += 200 + combo * 5;
+      totalHits += 1;
+      hitWeight += 1;
+      showJudge("HOLD!", "#ffd166");
+      updateHUD();
+      return;
+    }
+
+    best.judged = true;
+    best.el.remove();
+    combo += 1;
+    totalHits += 1;
+
+    if (bestDist <= 20) {
+      score += 300 + combo * 10;
+      hp = Math.min(100, hp + 2.5);
+      hitWeight += 1;
+      showJudge("PERFECT", "#ff85c0");
+    } else if (bestDist <= 42) {
+      score += 180 + combo * 5;
+      hp = Math.min(100, hp + 1);
+      hitWeight += 0.75;
+      showJudge("GREAT", "#7ef9ff");
+    } else {
+      score += 80;
+      hitWeight += 0.4;
+      showJudge("GOOD", "#a8ff78");
+    }
+    updateHUD();
+  }
+
+  function releaseLane(lane) {
+    laneEls[lane].classList.remove("active");
+    padEls[lane].classList.remove("pressed");
+    for (const n of notes) {
+      if (n.lane === lane && n.holding) {
+        n.holding = false;
+        n.el.remove();
+      }
+    }
+  }
+
+  function resetGame() {
+    for (const n of notes) n.el.remove();
+    notes = [];
+    score = 0;
+    combo = 0;
+    hp = 100;
+    totalHits = 0;
+    hitWeight = 0;
+    spawnTimer = 0;
+    paused = false;
+    togglePauseBtn.textContent = "일시정지";
+    updateHUD();
+  }
+
+  function loop(now) {
+    if (!running) return;
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (!paused) {
+      const speed = stage.clientHeight * 0.72;
+      spawnTimer += dt;
+      if (spawnTimer >= 0.42) {
+        spawnTimer = 0;
+        spawnNote();
+      }
+
+      const missLine = stage.clientHeight - 10;
+      for (let i = notes.length - 1; i >= 0; i--) {
+        const n = notes[i];
+        n.y += speed * dt;
+        n.el.style.top = `${n.y}px`;
+
+        if (n.holding) {
+          score += Math.round(240 * dt);
+          updateHUD();
+        }
+
+        if (n.y > missLine) {
+          if (!n.judged && n.type !== "mine") {
+            combo = 0;
+            hp -= 8;
+            totalHits += 1;
+            showJudge("MISS", "#9aa3c7");
+            updateHUD();
+          }
+          n.el.remove();
+          notes.splice(i, 1);
+        }
+      }
+
+      if (hp <= 0) {
+        running = false;
+        coverOverlay.querySelector("h2").textContent = "LIVE OVER";
+        coverOverlay.querySelector("p").innerHTML = `최종 점수: <strong>${score.toLocaleString()}</strong>점<br>다시 도전해 보세요!`;
+        startBtn.textContent = "다시 플레이";
+        coverOverlay.classList.remove("hidden");
+        return;
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    const idx = KEYS.indexOf(e.key.toUpperCase());
+    if (idx !== -1) pressLane(idx);
+  });
+
+  window.addEventListener("keyup", (e) => {
+    const idx = KEYS.indexOf(e.key.toUpperCase());
+    if (idx !== -1) releaseLane(idx);
+  });
+
+  startBtn.addEventListener("click", () => {
+    resetGame();
+    coverOverlay.classList.add("hidden");
+    running = true;
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  });
+
+  restartBtn.addEventListener("click", () => {
+    resetGame();
+    coverOverlay.classList.add("hidden");
+    running = true;
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  });
+
+  togglePauseBtn.addEventListener("click", () => {
+    if (!running) return;
+    paused = !paused;
+    togglePauseBtn.textContent = paused ? "계속하기" : "일시정지";
+    if (!paused) lastTime = performance.now();
+  });
+})();
+</script>
+</body>
+</html>
